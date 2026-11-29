@@ -49,16 +49,19 @@ app.get('/productos/:id', (req, res) => {
 // TODO: POST /productos - Crear nuevo producto
 app.post('/productos', (req, res) => {
     const { nombre, descripcion, precio } = req.body
+    const precioNumerico = parseFloat(precio)
 
-    if (!nombre || !descripcion || !precio) {
-        return res.status(400).json({ mensaje: 'Faltan datos del producto' })
+    if (!nombre || !descripcion || precio == null || isNaN(precioNumerico)) {
+        return res.status(400).json({ mensaje: 'Faltan datos del producto o el precio no es válido' })
     }
 
+    const nuevoId = productos.length > 0 ? Math.max(...productos.map(p => p.id)) + 1 : 1
+
     const nuevoProducto = {
-        id: productos.length + 1,
+        id: nuevoId,
         nombre,
         descripcion,
-        precio
+        precio: precioNumerico
     }
 
     productos.push(nuevoProducto)
@@ -76,10 +79,15 @@ app.put('/productos/:id', (req, res) => {
     }
 
     const { nombre, descripcion, precio } = req.body
+    const precioNumerico = parseFloat(precio)
 
-    if (nombre) producto.nombre = nombre
-    if (descripcion) producto.descripcion = descripcion
-    if (precio) producto.precio = precio
+    if (!nombre || !descripcion || precio === undefined || isNaN(precioNumerico)) {
+        return res.status(400).json({ mensaje: 'Todos los campos son requeridos' })
+    }
+
+    producto.nombre = nombre
+    producto.descripcion = descripcion
+    producto.precio = precioNumerico
 
     res.json(producto)
 })
@@ -93,9 +101,8 @@ app.delete('/productos/:id', (req, res) => {
         return res.status(404).json({ mensaje: 'Producto no encontrado' })
     }
 
-    productos.splice(index, 1)
-
-    res.json({ mensaje: 'Producto eliminado' })
+    const [productoEliminado] = productos.splice(index, 1)
+    res.json({ mensaje: 'Producto eliminado', producto: productoEliminado })
 })
 
 app.listen(3000, () => {
