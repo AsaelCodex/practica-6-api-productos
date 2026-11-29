@@ -46,9 +46,6 @@ app.get('/productos/:id', async (req, res) => {
 
 // POST /productos - Crear nuevo producto
 app.post('/productos', async (req, res) => {
-    if (!mongoose.isValidObjectId(req.params.id)) {
-        return res.status(400).json({ mensaje: 'ID de producto no válido' })
-    }
     const { nombre, descripcion, precio } = req.body
     const precioNumerico = parseFloat(precio)
 
