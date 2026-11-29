@@ -1,53 +1,54 @@
+require('dotenv').config()
+
 const express = require('express')
+const mongoose = require('mongoose')
+const Producto = require('./models/Productos')
+
 const app = express()
+const port = process.env.PORT || 3000
 
 app.use(express.json())
 
-const productos = [
-    {
-        id: 1,
-        nombre: 'Teclado inalambrico',
-        descripcion: 'Teclado 101 teclas idioma ingles',
-        precio: 1500.00
-    },
-    {
-        id: 2,
-        nombre: 'Mouse inalambrico',
-        descripcion: 'Mouse optico inalambrico.',
-        precio: 600.00
-    },
-    {
-        id: 3,
-        nombre: 'Monitor 23.5 pulgadas full hd',
-        descripcion: 'Monitor Full HD panel IPS',
-        precio: 6500.00
-    }
-]
+// conexion a MongoDB
+mongoose.connect(process.env.MONGODB_URI)
+    .then(() => console.log('Conectado a la BD'))
+    .catch((error) => console.error('Error al conectar a la BD:', error))
 
 // GET - Listar todos los productos
-app.get('/productos', (req, res) => {
-    res.json(productos)
+app.get('/productos', async (req, res) => {
+    try {
+        const productos = await Producto.find()
+        res.json(productos)
+    } catch (error) {
+        res.status(500).json({ mensaje: 'Error al obtener los productos', error })
+    }
 })
 
 // GET - Obtener un producto por id
-app.get('/productos/:id', (req, res) => {
-    const id = parseInt(req.params.id)
-    const producto = productos.find(p => p.id === id)
-
-    if (!producto) {
-        return res.status(404).json({ mensaje: 'Producto no encontrado' })
+app.get('/productos/:id', async (req, res) => {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+        return res.status(400).json({ mensaje: 'ID de producto no válido' })
     }
-
-    res.json(producto)
+    try {
+        const producto = await Producto.findById(req.params.id)
+        if (!producto) {
+            return res.status(404).json({ mensaje: 'Producto no encontrado' })
+        }
+        res.json(producto)
+    } catch (error) {
+        res.status(500).json({ mensaje: 'Error al obtener el producto', error })
+    }
 })
 
-
 // ============================================================
-// PRÁCTICA 6: Completa los siguientes métodos de la API
+// PRÁCTICA 7: Completa los siguientes métodos de la API
 // ============================================================
 
-// TODO: POST /productos - Crear nuevo producto
-app.post('/productos', (req, res) => {
+// POST /productos - Crear nuevo producto
+app.post('/productos', async (req, res) => {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+        return res.status(400).json({ mensaje: 'ID de producto no válido' })
+    }
     const { nombre, descripcion, precio } = req.body
     const precioNumerico = parseFloat(precio)
 
@@ -55,27 +56,25 @@ app.post('/productos', (req, res) => {
         return res.status(400).json({ mensaje: 'Faltan datos del producto o el precio no es válido' })
     }
 
-    const nuevoId = productos.length > 0 ? Math.max(...productos.map(p => p.id)) + 1 : 1
-
-    const nuevoProducto = {
-        id: nuevoId,
-        nombre,
-        descripcion,
-        precio: precioNumerico
+    try {
+        const nuevoProducto = await Producto.create({
+            nombre,
+            descripcion,
+            precio: precioNumerico
+        })
+        res.status(201).json(nuevoProducto)
+    } catch (error) {
+        if (error.name === 'ValidationError') {
+            return res.status(400).json({ mensaje: 'Datos del producto no válidos', error })
+        }
+        res.status(500).json({ mensaje: 'Error al crear el producto', error })
     }
-
-    productos.push(nuevoProducto)
-
-    res.status(201).json(nuevoProducto)
 })
 
-// TODO: PUT /productos/:id - Actualizar producto
-app.put('/productos/:id', (req, res) => {
-    const id = parseInt(req.params.id)
-    const producto = productos.find(p => p.id === id)
-
-    if (!producto) {
-        return res.status(404).json({ mensaje: 'Producto no encontrado' })
+// PUT /productos/:id - Actualizar producto
+app.put('/productos/:id', async (req, res) => {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+        return res.status(400).json({ mensaje: 'ID de producto no válido' })
     }
 
     const { nombre, descripcion, precio } = req.body
@@ -85,26 +84,41 @@ app.put('/productos/:id', (req, res) => {
         return res.status(400).json({ mensaje: 'Todos los campos son requeridos' })
     }
 
-    producto.nombre = nombre
-    producto.descripcion = descripcion
-    producto.precio = precioNumerico
-
-    res.json(producto)
+    try {
+        const producto = await Producto.findByIdAndUpdate(
+            req.params.id,
+            { nombre, descripcion, precio: precioNumerico },
+            { new: true, runValidators: true }
+        )
+        if (!producto) {
+            return res.status(404).json({ mensaje: 'Producto no encontrado' })
+        }
+        res.json(producto)
+    } catch (error) {
+        if (error.name === 'ValidationError') {
+            return res.status(400).json({ mensaje: 'Datos del producto no válidos', error })
+        }
+        res.status(500).json({ mensaje: 'Error al actualizar el producto', error })
+    }
 })
 
-// TODO: DELETE /productos/:id - Eliminar producto
-app.delete('/productos/:id', (req, res) => {
-    const id = parseInt(req.params.id)
-    const index = productos.findIndex(p => p.id === id)
-
-    if (index === -1) {
-        return res.status(404).json({ mensaje: 'Producto no encontrado' })
+// DELETE /productos/:id - Eliminar producto
+app.delete('/productos/:id', async (req, res) => {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+        return res.status(400).json({ mensaje: 'ID de producto no válido' })
     }
 
-    const [productoEliminado] = productos.splice(index, 1)
-    res.json({ mensaje: 'Producto eliminado', producto: productoEliminado })
+    try {
+        const productoEliminado = await Producto.findByIdAndDelete(req.params.id)
+        if (!productoEliminado) {
+            return res.status(404).json({ mensaje: 'Producto no encontrado' })
+        }
+        res.json({ mensaje: 'Producto eliminado', producto: productoEliminado })
+    } catch (error) {
+        res.status(500).json({ mensaje: 'Error al eliminar el producto', error })
+    }
 })
 
-app.listen(3000, () => {
-    console.log('Servidor corriendo en http://localhost:3000')
+app.listen(port, () => {
+    console.log(`Servidor corriendo en http://localhost:${port}`)
 })
