@@ -1,7 +1,6 @@
 const jwt = require('jsonwebtoken');
 const Usuario = require('../models/Usuario');
 
-// Verifica el token enviado en el header: Authorization: Bearer <token>
 const verificarToken = async (req, res, next) => {
     const authHeader = req.headers.authorization;
 
@@ -18,7 +17,7 @@ const verificarToken = async (req, res, next) => {
             return res.status(401).json({ message: 'Usuario no encontrado' })
         }
 
-        req.usuario = usuario; // disponible en los controladores
+        req.usuario = usuario;
         next();
     } catch (error) {
         return res.status(401).json({ message: 'Token inválido' })
