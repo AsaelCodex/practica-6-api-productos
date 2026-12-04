@@ -1,8 +1,6 @@
 const mongoose = require('mongoose')
 const Producto = require('../models/productoModel')
 
-// Responde 400 si el id no tiene formato de ObjectId de MongoDB
-
 const isValidObjectId = (id, res) => {
     if (!mongoose.isValidObjectId(id)) {
         res.status(400).json({ error: 'El id no es válido' })
@@ -11,7 +9,6 @@ const isValidObjectId = (id, res) => {
     return false
 }
 
-// Convierte los errores de validación de Mongoose en una respuesta 400
 const manejarError = (error, res, mensaje) => {
     if (error.name === 'ValidationError') {
         const errores = Object.values(error.errors).map(e => e.message)
@@ -20,7 +17,6 @@ const manejarError = (error, res, mensaje) => {
     res.status(500).json({ error: mensaje || 'Error del servidor' })
 }
 
-// Get /productos - Consultar todos
 const getProductos = async (req, res) => {
     try {
         const productos = await Producto.find()
@@ -30,7 +26,6 @@ const getProductos = async (req, res) => {
     }
 }
 
-// Get /productos/:id - Consultar por id
 const getProductoById = async (req, res) => {
     const { id } = req.params
     if (isValidObjectId(id, res)) return
@@ -46,7 +41,6 @@ const getProductoById = async (req, res) => {
     }
 }
 
-// Post /productos - Crear nuevo producto
 const crearProducto = async (req, res) => {
     try {
         const producto = await Producto.create({ nombre, descripcion, precio })
@@ -56,7 +50,6 @@ const crearProducto = async (req, res) => {
     }
 }
 
-// Put /productos/:id - Actualizar producto por id
 const updateProducto = async (req, res) => {
     const { id } = req.params
     if (isValidObjectId(id, res)) return
@@ -80,7 +73,6 @@ const updateProducto = async (req, res) => {
     }
 }
 
-// Patch /productos/:id - Actualizar solo los campos enviados
 const actualizarParcialProducto = async (req, res) => {
     const { id } = req.params
     if (idInvalido(id, res)) return
@@ -103,7 +95,6 @@ const actualizarParcialProducto = async (req, res) => {
     }
 }
 
-// Delete /productos/:id - Eliminar
 const deleteProducto = async (req, res) => {
     const { id } = req.params
     if (idInvalido(id, res)) return
