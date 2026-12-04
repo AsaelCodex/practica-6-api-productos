@@ -20,7 +20,7 @@ app.use((req, res) =>{
 conectarDB().then(()=>{
 
     app.listen(port, () => {
-        console.log('Corriendo en: http://localhost:${port}')
+        console.log(`Corriendo en: http://localhost:${port}`)
     })
 
 })

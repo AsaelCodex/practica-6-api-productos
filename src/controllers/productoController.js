@@ -1,7 +1,7 @@
 const mongoose = require('mongoose')
-const Producto = require('../models/productoModel')
+const Producto = require('../models/Producto')
 
-const isValidObjectId = (id, res) => {
+const idInvalido = (id, res) => {
     if (!mongoose.isValidObjectId(id)) {
         res.status(400).json({ error: 'El id no es válido' })
         return true
@@ -12,7 +12,7 @@ const isValidObjectId = (id, res) => {
 const manejarError = (error, res, mensaje) => {
     if (error.name === 'ValidationError') {
         const errores = Object.values(error.errors).map(e => e.message)
-        res.status(400).json({ error: errores.join(', ') })
+        return res.status(400).json({ error: errores.join(', ') })
     }
     res.status(500).json({ error: mensaje || 'Error del servidor' })
 }
@@ -28,7 +28,7 @@ const getProductos = async (req, res) => {
 
 const getProductoById = async (req, res) => {
     const { id } = req.params
-    if (isValidObjectId(id, res)) return
+    if (idInvalido(id, res)) return
 
     try {
         const producto = await Producto.findById(id)
@@ -42,6 +42,8 @@ const getProductoById = async (req, res) => {
 }
 
 const crearProducto = async (req, res) => {
+    const { nombre, descripcion, precio } = req.body ?? {}
+
     try {
         const producto = await Producto.create({ nombre, descripcion, precio })
         res.status(201).json(producto)
@@ -52,7 +54,7 @@ const crearProducto = async (req, res) => {
 
 const updateProducto = async (req, res) => {
     const { id } = req.params
-    if (isValidObjectId(id, res)) return
+    if (idInvalido(id, res)) return
 
     const { nombre, precio, descripcion } = req.body ?? {}
     if (nombre === undefined || descripcion === undefined || precio === undefined) {
@@ -60,7 +62,7 @@ const updateProducto = async (req, res) => {
     }
 
     try {
-        const producto = await Producto.findByIdAndUpdate(id)
+        const producto = await Producto.findById(id)
         if (!producto) {
             return res.status(404).json({ error: 'Producto no encontrado' })
         }

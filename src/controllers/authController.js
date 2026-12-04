@@ -1,9 +1,9 @@
-const jwt = require('jsonwebtoken');
-const Usuario = require('../models/Usuario');
+const jwt = require('jsonwebtoken')
+const Usuario = require('../models/Usuario')
 
 const generarToken = (id) => {
-    return jwt.sign({ id }, process.env.JWT_SECRET, { 
-        expiresIn: process.env.JWT_EXPIRES_IN || '1h' 
+    return jwt.sign({ id }, process.env.JWT_SECRET, {
+        expiresIn: process.env.JWT_EXPIRES_IN || '1h'
     })
 }
 
@@ -20,7 +20,7 @@ const registro = async (req, res) => {
         })
     } catch (error) {
         if (error.code === 11000) {
-            return res.status(400).json({ error: 'El correo ya está registrado' })
+            return res.status(409).json({ error: 'El correo ya está registrado' })
         }
         if (error.name === 'ValidationError') {
             const errores = Object.values(error.errors).map(e => e.message)
